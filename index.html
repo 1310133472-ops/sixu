@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>思绪 - 时光留言馆</title>
+    <!-- Modern Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Noto+Serif+SC:wght@300;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- Font Awesome for sleek icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Background Effects -->
+    <div class="stars"></div>
+    <div class="twinkling"></div>
+
+    <header class="glass-header">
+        <h1 class="logo">思绪</h1>
+        <p class="subtitle">记录此刻的美好、迷茫与困苦。封存时光，一年后再来翻阅当年的自己。</p>
+        <button id="adminToggle" class="admin-btn"><i class="fa-solid fa-key"></i> 主理人视角</button>
+    </header>
+
+    <main class="container">
+        <!-- Input Section -->
+        <section class="compose-section glass-panel">
+            <h2><i class="fa-solid fa-pen-nib"></i> 留下你的思绪</h2>
+            <form id="thoughtForm">
+                <div class="input-group">
+                    <input type="text" id="authorName" placeholder="你的名字 / 昵称" required autocomplete="off">
+                    <input type="email" id="authorEmail" placeholder="你的邮箱（默认仅用于回访，不对外公开）" required autocomplete="email">
+                </div>
+                <textarea id="thoughtContent" placeholder="此刻萦绕在心头的想法是..." rows="4" required></textarea>
+                
+                <div class="form-footer">
+                    <div class="visibility-toggle">
+                        <label>
+                            <input type="radio" name="visibility" value="public" checked>
+                            <span class="custom-radio"><i class="fa-solid fa-globe"></i> 公开可见</span>
+                        </label>
+                        <label>
+                            <input type="radio" name="visibility" value="private">
+                            <span class="custom-radio"><i class="fa-solid fa-lock"></i> 仅自己与后台可见</span>
+                        </label>
+                    </div>
+                    
+                    <div class="options-toggle" id="optionsToggleContainer">
+                        <label>
+                            <input type="checkbox" id="allowComments" checked>
+                            <span class="custom-checkbox"><i class="fa-solid fa-comments"></i> 允许评论</span>
+                        </label>
+                        <label>
+                            <input type="checkbox" id="allowPublicEmail">
+                            <span class="custom-checkbox"><i class="fa-solid fa-envelope-open-text"></i> 公开邮箱地址</span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="submit-btn">封存时光 <i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Display Section -->
+        <section class="gallery-section">
+            <div class="gallery-header">
+                <h2><i class="fa-solid fa-clock-rotate-left"></i> 时光长廊</h2>
+            </div>
+            <div class="masonry-grid" id="thoughtsGrid">
+                <!-- Cards will be injected here via JavaScript -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Admin Authentication Modal -->
+    <div id="adminModal" class="modal hidden">
+        <div class="modal-content glass-panel">
+            <span class="close-btn">&times;</span>
+            <h2>星空钥匙</h2>
+            <p style="margin-bottom: 1.5rem; color: var(--text-secondary); font-size: 0.9rem;">输入密语以唤醒所有被折叠的时光（演示输入: admin）</p>
+            <input type="password" id="adminPassword" placeholder="密语...">
+            <button id="loginBtn" class="submit-btn w-100 mt-2" style="justify-content: center;">解锁 <i class="fa-solid fa-unlock-keyhole"></i></button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
