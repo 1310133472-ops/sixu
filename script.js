@@ -9,32 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     let isAdmin = false;
     
-    // Seed initial data for demonstration if empty
-    if (!localStorage.getItem('sixu_thoughts')) {
-        const seedData = [
-            {
-                id: Date.now() - 1000000000, // Some time in the past
-                authorName: '星辰旅客',
-                email: 'traveler@stars.com',
-                content: '总觉得时间过得太快，但回头看看，原来自己已经走出了那么远。希望明年的我，依然能保持对世界的好奇心，不要被琐碎的生活磨平了棱角。',
-                visibility: 'public',
-                allowComments: true,
-                comments: [],
-                date: new Date(Date.now() - 10000000000).toISOString()
-            },
-            {
-                id: Date.now() - 500000000,
-                authorName: '匿名者',
-                email: 'anon@shadows.net',
-                content: '今天很累，工作上的事情让人喘不过气。不知道自己还能坚持多久。但愿一年后的我如果看到这段话，能够笑着说：“那些都过去了，我现在过得很好。”',
-                visibility: 'private',
-                allowComments: false,
-                comments: [],
-                date: new Date(Date.now() - 5000000000).toISOString()
-            }
-        ];
-        localStorage.setItem('sixu_thoughts', JSON.stringify(seedData));
-    }
+    // Data is now seeded by the backend if empty
 
     const calculateCapsuleTime = (dateString) => {
         const dateObj = new Date(dateString);
@@ -48,8 +23,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const loadThoughts = () => {
-        const thoughts = JSON.parse(localStorage.getItem('sixu_thoughts')) || [];
+    const loadThoughts = async () => {
+        try {
+            const response = await fetch('/api/thoughts');
+            const thoughts = await response.json();
         thoughts.sort((a, b) => new Date(b.date) - new Date(a.date)); // Sort newest first
 
         thoughtsGrid.innerHTML = '';
@@ -102,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             let authorDisplay = `<div class="author"><i class="fa-solid fa-user-astronaut"></i> ${escapeHTML(thought.authorName)}`;
-            if (thought.visibility === 'public' && thought.publicEmail && thought.email) {
+            if (isAdmin || (thought.visibility === 'public' && thought.publicEmail && thought.email)) {
                 authorDisplay += `<span class="author-email">(<a href="mailto:${escapeHTML(thought.email)}"><i class="fa-regular fa-envelope"></i> ${escapeHTML(thought.email)}</a>)</span>`;
             }
             authorDisplay += `</div>`;
@@ -134,9 +111,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             `;
         }
+        } catch (error) {
+            console.error('Error fetching thoughts:', error);
+            thoughtsGrid.innerHTML = `
+                <div class="empty-state">
+                    <i class="fa-solid fa-triangle-exclamation" style="font-size: 3rem; color: rgba(255,255,255,0.2); margin-bottom: 1rem; display: block;"></i>
+                    <p>无法连接到星空数据库，请重试。</p>
+                </div>
+            `;
+        }
     };
 
-    const saveThought = (e) => {
+    const saveThought = async (e) => {
         e.preventDefault();
         
         const authorName = document.getElementById('authorName').value.trim();
@@ -160,13 +146,21 @@ document.addEventListener('DOMContentLoaded', () => {
             date: new Date().toISOString()
         };
 
-        const thoughts = JSON.parse(localStorage.getItem('sixu_thoughts')) || [];
-        thoughts.push(newThought);
-        localStorage.setItem('sixu_thoughts', JSON.stringify(thoughts));
-
-        form.reset();
-        loadThoughts();
-        showToast('时光已封存，交由星空保管。', 'fa-solid fa-check-circle');
+        try {
+            await fetch('/api/thoughts', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(newThought)
+            });
+            form.reset();
+            loadThoughts();
+            showToast('时光已封存，交由星空保管。', 'fa-solid fa-check-circle');
+        } catch(error) {
+            console.error('Error saving thought:', error);
+            showToast('保存失败，请检查网络。', 'fa-solid fa-times-circle');
+        }
     };
 
     // Helper functions
@@ -199,7 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // Global function for adding comments
-    window.addComment = (e, thoughtId) => {
+    window.addComment = async (e, thoughtId) => {
         e.preventDefault();
         const form = e.target;
         const authorName = form.commentAuthor.value.trim();
@@ -208,22 +202,26 @@ document.addEventListener('DOMContentLoaded', () => {
         
         if (!authorName || !email || !content) return;
 
-        const thoughts = JSON.parse(localStorage.getItem('sixu_thoughts')) || [];
-        const thoughtIndex = thoughts.findIndex(t => t.id === thoughtId);
+        const newComment = {
+            authorName,
+            email,
+            content,
+            date: new Date().toISOString()
+        };
         
-        if (thoughtIndex !== -1) {
-            if (!thoughts[thoughtIndex].comments) {
-                thoughts[thoughtIndex].comments = [];
-            }
-            thoughts[thoughtIndex].comments.push({
-                authorName,
-                email,
-                content,
-                date: new Date().toISOString()
+        try {
+            await fetch(`/api/thoughts/${thoughtId}/comments`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(newComment)
             });
-            localStorage.setItem('sixu_thoughts', JSON.stringify(thoughts));
             loadThoughts();
             showToast('留言已送达。', 'fa-solid fa-check');
+        } catch (error) {
+            console.error('Error adding comment:', error);
+            showToast('留言失败，请检查网络。', 'fa-solid fa-times-circle');
         }
     };
 
@@ -263,7 +261,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     loginBtn.addEventListener('click', () => {
-        if (adminPasswordInput.value === 'admin') {
+        if (adminPasswordInput.value === 'happydecjw') {
             isAdmin = true;
             adminModal.classList.remove('visible');
             adminPasswordInput.value = '';
